@@ -291,6 +291,7 @@ async function carregarDadosTabelas() {
   for (const r of estJog) (estJogPorJogo[r.jogo_id] ||= []).push(r);
   for (const r of eventos) if (r.jogo_id) (evPorJogo[r.jogo_id] ||= []).push(r);
   ligaDosTeamStats(jogos, estAdv, estEqPorJogo, estEq);
+  completarLigaComTeamStats(estAdv);
   calcularOrdemJogos(jogos);
   App.idx = { estEq: estEqPorJogo, estJog: estJogPorJogo, eventos: evPorJogo, jogo: Object.fromEntries(jogos.map(j => [j.id, j])) };
   indexarPlantel();
@@ -324,6 +325,38 @@ function ligaDosTeamStats(jogos, estAdv, estEqPorJogo, estEq) {
     }
   }
   if (novos.length) App.d.liga = [...(App.d.liga || []), ...novos];
+}
+
+// Competições com ficheiro da liga: os jogos mais recentes do que o ficheiro, que já estejam no Team stats importado
+// de uma das equipas (ex.: Feirense J11 e J12), entram na liga como a jornada seguinte das duas equipas,
+// com as métricas das duas (a linha do adversário vem no mesmo ficheiro). Não grava nada: o ficheiro da liga continua a mandar,
+// e quando for importado com essas jornadas estes registos deixam de ser precisos.
+function completarLigaComTeamStats(estAdv) {
+  const liga = App.d.liga || []; if (!liga.length || !estAdv.length) return;
+  const NAO_LIGA = /cup|ta[cç]a|uefa|europa|champions|conference|friendl|amig[aá]ve|super ?ta[cç]a|supercup|play-?off|qualif/i;
+  const porComp = new Map();
+  for (const r of liga) { if (r.deTeamStats) continue; (porComp.get(r.competicao) || porComp.set(r.competicao, new Map()).get(r.competicao)).set(norm(r.equipa), r.equipa); }
+  const chave = (c, e, a, l) => `${norm(c)}|${norm(e)}|${norm(a)}|${l}`;
+  const existe = new Set(liga.map(r => chave(r.competicao, r.equipa, r.adversario, r.local)));
+  const ultJor = new Map(); for (const r of liga) { const k = `${norm(r.competicao)}|${norm(r.equipa)}`; ultJor.set(k, Math.max(ultJor.get(k) || 0, r.jornada || 0)); }
+  const novos = [];
+  for (const r of [...estAdv].filter(x => x.data && !NAO_LIGA.test(x.competicao || '')).sort((a, b) => a.data.localeCompare(b.data))) {
+    let alvo = null;
+    for (const [c, eqs] of porComp) {
+      const e = [...eqs.values()].find(x => mesmaEquipa(x, r.equipa)), a = [...eqs.values()].find(x => mesmaEquipa(x, r.adversario));
+      if (e && a) { alvo = { c, e, a }; break; }
+    }
+    if (!alvo) continue;
+    const { c, e, a } = alvo, outro = r.local === 'casa' ? 'fora' : 'casa';
+    if (existe.has(chave(c, e, a, r.local)) || existe.has(chave(c, a, e, outro))) continue;
+    const kE = `${norm(c)}|${norm(e)}`, kA = `${norm(c)}|${norm(a)}`;
+    const jor = Math.max(ultJor.get(kE) || 0, ultJor.get(kA) || 0) + 1;
+    novos.push({ competicao: c, jornada: jor, equipa: e, adversario: a, local: r.local, golos: r.golos, golos_sofridos: r.golos_sofridos, metricas: r.metricas || {}, deTeamStats: true });
+    if (r.metricas_adv) novos.push({ competicao: c, jornada: jor, equipa: a, adversario: e, local: outro, golos: r.golos_sofridos, golos_sofridos: r.golos, metricas: r.metricas_adv, deTeamStats: true });
+    existe.add(chave(c, e, a, r.local)); existe.add(chave(c, a, e, outro));
+    ultJor.set(kE, jor); ultJor.set(kA, jor);
+  }
+  if (novos.length) App.d.liga = [...liga, ...novos];
 }
 
 // ---------- Estrutura ----------

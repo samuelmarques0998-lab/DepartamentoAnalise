@@ -84,7 +84,8 @@ function campoVertical() {
 
 // ---- Forma ----
 function jogosForma(eq, n = 5) {
-  const liga = (App.d.liga || []).filter(l => mesmaEq(l.equipa, eq) && Number.isFinite(l.golos) && Number.isFinite(l.golos_sofridos));
+  // As jornadas acrescentadas a partir do Team stats (deTeamStats) entram abaixo, pelas linhas do Wyscout (com data e xG).
+  const liga = (App.d.liga || []).filter(l => !l.deTeamStats && mesmaEq(l.equipa, eq) && Number.isFinite(l.golos) && Number.isFinite(l.golos_sofridos));
   const vistos = new Set(liga.map(l => `${norm(l.competicao)}|${l.jornada}`));
   const extra = (App.d.onzes || []).filter(o => mesmaEq(o.equipa, eq) && Number.isFinite(o.golos_pro) && Number.isFinite(o.golos_contra) && !vistos.has(`${norm(o.competicao)}|${o.jornada}`))
     .map(o => ({ competicao: o.competicao, jornada: o.jornada, rotulo: o.rotulo, data: o.data, equipa: eq, adversario: o.adversario, local: o.local, golos: o.golos_pro, golos_sofridos: o.golos_contra }));
