@@ -479,9 +479,20 @@ async function lerTeamStatsEquipas(fs) {
   I.lote = null; I.tab = null; I.ficheiro = null; I.loteAdv = itens;
   desenharImportacao();
 }
+// Equipa do nosso campeonato: os jogos do campeonato que faltam na liga (ex.: jornadas depois do último ficheiro da liga)
+// entram também na liga e no estado por jornada, como no "Carregar Team stats" do Estado da codificação.
+function jogosLigaDoTeamStats(it) {
+  const comp = competicoesLiga().find(c => (App.d.liga || []).some(r => !r.deTeamStats && norm(r.competicao) === norm(c) && mesmaEquipa(r.equipa, it.eq)));
+  if (!comp) return null;
+  try {
+    const prep = prepararDadosLiga(it.an, comp);
+    const faltam = prep.jogos.filter(j => j.p.jornada != null && (j.p.novo || j.registos.some(r => !r.atual)));
+    return faltam.length ? { comp, jogos: faltam } : null;
+  } catch { return null; }
+}
 function desenharLoteAdv() {
   const I = App.imp; const itens = I.loteAdv;
-  for (const it of itens) if (it.an && !it.nossa) it.registos = linhasEstatAdv(it.an, it.eq);
+  for (const it of itens) if (it.an && !it.nossa) { it.registos = linhasEstatAdv(it.an, it.eq); it.liga = jogosLigaDoTeamStats(it); }
   const validos = itens.filter(it => it.registos?.length);
   const datas = rs => { const d = rs.map(r => r.data).sort(); return `${fmtData(d[0])} a ${fmtData(d[d.length - 1])}`; };
   $('#i-analise').innerHTML = `<h3>Team stats de adversários</h3>
@@ -489,7 +500,7 @@ function desenharLoteAdv() {
     <div class="tabela-env"><table class="tabela compacta"><thead><tr><th>Ficheiro</th><th>Equipa</th><th class="num">Jogos</th><th>Período</th><th>Competições</th></tr></thead><tbody>
     ${itens.map(it => `<tr><td>${esc(it.f.name)}</td>${it.erro ? `<td colspan="4" class="erro-txt">${esc(it.erro)}</td>`
       : it.nossa ? `<td colspan="4" class="fraco">${esc(it.eq)}: é a vossa equipa. Importe este ficheiro sozinho para entrar nos vossos jogos.</td>`
-      : `<td><b>${esc(it.eq)}</b></td><td class="num">${it.registos.length}</td><td>${it.registos.length ? datas(it.registos) : '–'}</td><td>${esc([...new Set(it.registos.map(r => nomeCompCurto(r.competicao)).filter(Boolean))].join(', '))}</td>`}</tr>`).join('')}
+      : `<td><b>${esc(it.eq)}</b>${it.liga ? `<br><small class="fraco">Entram também no campeonato: ${it.liga.jogos.map(j => `J${j.p.jornada} ${esc(j.p.casa)}–${esc(j.p.fora)}${j.p.novo ? ' (jogo novo)' : ''}`).join(' · ')}</small>` : ''}</td><td class="num">${it.registos.length}</td><td>${it.registos.length ? datas(it.registos) : '–'}</td><td>${esc([...new Set(it.registos.map(r => nomeCompCurto(r.competicao)).filter(Boolean))].join(', '))}</td>`}</tr>`).join('')}
     </tbody></table></div>
     <div class="acoes-esq"><button class="btn btn-prim" id="i-adv-ok" ${validos.length ? '' : 'disabled'}>Importar ${validos.length} ${validos.length === 1 ? 'equipa' : 'equipas'} (${validos.reduce((s, it) => s + it.registos.length, 0)} jogos)</button><button class="btn" id="i-adv-cancelar">Cancelar</button></div>`;
   $('#i-adv-cancelar').addEventListener('click', () => { I.loteAdv = null; desenharImportacao(); });
@@ -498,7 +509,10 @@ function desenharLoteAdv() {
     try {
       for (const it of validos) {
         await App.db.upsert('estatisticas_adversario', it.registos, 'epoca,equipa,data,adversario');
-        try { await registarImportacao('equipa', it.registos.length, { equipa: it.eq, adversario: true }, it.f); } catch { /* o histórico é opcional */ }
+        // Jogos do campeonato que faltavam: liga + estado por jornada (a jornada dos jogos novos é a provável; corrige-se no Estado da codificação).
+        let nLiga = 0;
+        if (it.liga) { const l = jogosLigaDoTeamStats(it); if (l) { await guardarDadosLiga(l.jogos); nLiga = l.jogos.length; } }
+        try { await registarImportacao('equipa', it.registos.length, { equipa: it.eq, adversario: true, jogos_liga: nLiga }, it.f); } catch { /* o histórico é opcional */ }
       }
       toast(`${validos.length} ${validos.length === 1 ? 'equipa importada' : 'equipas importadas'} (${validos.reduce((s, it) => s + it.registos.length, 0)} jogos).`);
       I.loteAdv = null; await recarregar(); desenharImportacao();

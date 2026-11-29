@@ -97,7 +97,7 @@ function prepararDadosLiga(analise, comp) {
   const id = criarIdentificador(App.cfg, App.d.mapas || []);
   const igual = (a, b) => mesmaEquipa(a, b) || norm(id.equipa(a)) === norm(id.equipa(b));
   const partidas = (App.d.partidas || []).filter(p => norm(p.competicao) === norm(comp));
-  const existe = (jornada, equipa) => (App.d.liga || []).find(r => norm(r.competicao) === norm(comp) && r.jornada === jornada && igual(r.equipa, equipa)) || null;
+  const existe = (jornada, equipa) => (App.d.liga || []).find(r => !r.deTeamStats && norm(r.competicao) === norm(comp) && r.jornada === jornada && igual(r.equipa, equipa)) || null;
   const out = []; let ignorados = 0;
   for (const g of analise.jogos) {
     if (OUTRAS_COMP_WY.test(g.comp)) { ignorados++; continue; }
