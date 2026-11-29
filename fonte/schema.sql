@@ -785,4 +785,8 @@ create policy "exportacoes ler importador" on storage.objects for select to auth
 alter table public.arquivo drop constraint if exists arquivo_tipo_check;
 alter table public.arquivo add constraint arquivo_tipo_check check (tipo = any (array['estatistico','observacao','posjogo']));
 
+
+-- Scout: estrela para os jogadores a observar de forma mais exaustiva.
+alter table public.scout_jogadores add column if not exists destaque boolean not null default false;
+
 notify pgrst, 'reload schema';

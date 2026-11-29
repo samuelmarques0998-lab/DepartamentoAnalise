@@ -1959,3 +1959,12 @@ body.escalao-sub23 #sel-escalao { border-color: #B08A57; background: rgba(176, 1
 .pl-compacto .cj-nome { font-size: .64rem; }
 .pl-compacto .cj-info { font-size: .52rem; }
 .pl-compacto .cj-barra em { font-size: .5rem; }
+/* Scout: estrela "a observar" */
+.sc-col-estrela { width: 34px; text-align: center; padding-left: .2rem !important; padding-right: .2rem !important; }
+.sc-estrela { background: none; border: 0; padding: 2px; cursor: pointer; line-height: 0; border-radius: 50%; }
+.sc-estrela svg { width: 20px; height: 20px; fill: none; stroke: #9AA1AC; stroke-width: 1.6; stroke-linejoin: round; }
+.sc-estrela:hover svg { stroke: var(--dourado); }
+.sc-estrela.on svg { fill: var(--dourado); stroke: var(--dourado); }
+.sc-ficha-nome { display: flex; align-items: center; gap: .4rem; }
+.sc-ficha-nome .sc-estrela svg { width: 24px; height: 24px; }
+.sc-est-txt { color: var(--dourado); }
