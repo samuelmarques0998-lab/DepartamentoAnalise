@@ -2418,6 +2418,16 @@ body.escalao-sub23 #sel-escalao { border-color: #B08A57; background: rgba(176, 1
 .sc-ficha-nome { display: flex; align-items: center; gap: .4rem; }
 .sc-ficha-nome .sc-estrela svg { width: 24px; height: 24px; }
 .sc-est-txt { color: var(--dourado); }
+/* Scout: avaliação para Equipa Principal / Sub-23 */
+.sc-seg { display: inline-flex; border: 1px solid var(--linha-forte); border-radius: var(--raio); background: var(--papel); padding: 3px; gap: 3px; align-self: flex-end; }
+.sc-seg button { border: 0; background: none; font: inherit; font-weight: 500; color: var(--tinta2); padding: .45rem .9rem; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.sc-seg button:hover { color: var(--tinta); }
+.sc-seg button.ativo { background: var(--marinho); color: #fff; }
+.sc-seg .sc-tem { color: var(--dourado); font-size: .7em; vertical-align: 2px; }
+.sc-aval-env { display: grid; gap: .6rem; }
+.sc-aval-env .sc-seg { justify-self: start; }
+.sc-aval[hidden] { display: none; }
+.sc-seg-rot { display: flex; flex-direction: column; gap: .3rem; font-size: .88rem; color: var(--tinta2); }
 
 </style>
 </head>
@@ -10400,10 +10410,13 @@ async function gravarEquipaScout(equipa, dados) {
     await App.db.atualizar('scout_equipas', { id: ex.id }, limpo); Object.assign(ex, limpo);
   } else { const n = await App.db.inserir('scout_equipas', { equipa, ...limpo }); (App.d.scoutEq ||= []).push(n); }
 }
-// Avaliação em uso: a mais recente do jogador.
-function avaliacaoScout(id) {
+// Cada jogador tem duas avaliações: para a Equipa Principal e para os Sub-23.
+const SC_ESCALOES = { principal: 'Equipa Principal', sub23: 'Sub-23' };
+const escalaoAval = () => App.sc?.aval || 'principal';
+// Avaliação em uso para esse escalão: a mais recente do jogador.
+function avaliacaoScout(id, escalao = escalaoAval()) {
   let melhor = null;
-  for (const a of App.d.scoutAval || []) if (a.jogador_id === id && (!melhor || String(a.updated_at || a.created_at) > String(melhor.updated_at || melhor.created_at))) melhor = a;
+  for (const a of App.d.scoutAval || []) if (a.jogador_id === id && (a.escalao || 'principal') === escalao && (!melhor || String(a.updated_at || a.created_at) > String(melhor.updated_at || melhor.created_at))) melhor = a;
   return melhor;
 }
 const mediaScout = a => { const v = a ? SC_PARAMS.map(p => a[p.k]).filter(Number.isFinite) : []; return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
@@ -10463,7 +10476,7 @@ function notaScoutHtml(v, param) {
 
 function desenharScout() {
   const v = $('#vista');
-  App.sc ||= { campeonato: '', equipa: '', pos: '', estado: '', busca: '', ordem: 'nome' };
+  App.sc ||= { campeonato: '', equipa: '', pos: '', estado: '', busca: '', ordem: 'nome', aval: 'principal' };
   const S = App.sc;
   if (!ehDep()) { v.innerHTML = '<div class="cabecalho-vista"><h1>Scout</h1></div><div class="vazio"><p>Esta área é só do departamento.</p></div>'; return; }
   if (App.semScout) {
@@ -10496,6 +10509,7 @@ function desenharScout() {
   v.innerHTML = `
     <div class="cabecalho-vista"><div><h1>Scout</h1><p class="nota">Só visível para o departamento. Carregue num jogador para o avaliar.</p></div></div>
     <div class="filtros" role="group" aria-label="Filtros">
+      <div class="sc-seg-rot"><span>Avaliação para</span><div class="seg sc-seg" role="group" aria-label="Avaliação para">${Object.entries(SC_ESCALOES).map(([k, n]) => `<button type="button" class="${escalaoAval() === k ? 'ativo' : ''}" data-sc-aval="${k}" aria-pressed="${escalaoAval() === k}">${n}</button>`).join('')}</div></div>
       ${camps.length ? `<label>Campeonato<select id="sc-camp"><option value="">Todos</option>${camps.map(c => `<option ${c === S.campeonato ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : ''}
       <label>Equipa<select id="sc-eq-sel"><option value="">Todas</option>${eqs.map(e => `<option ${e.equipa === S.equipa ? 'selected' : ''}>${esc(e.equipa)}</option>`).join('')}</select></label>
       <label>Posição<select id="sc-pos"><option value="">Todas</option>${SC_POSICOES.map(p => `<option ${p === S.pos ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
@@ -10505,6 +10519,7 @@ function desenharScout() {
     ${botoes}
     <div class="sc-corpo">${corpo}</div>`;
   const redesenhar = () => desenharScout();
+  $$('[data-sc-aval]').forEach(b => b.addEventListener('click', () => { S.aval = b.dataset.scAval; redesenhar(); }));
   $('#sc-camp')?.addEventListener('change', e => { S.campeonato = e.target.value; S.equipa = ''; redesenhar(); });
   $('#sc-eq-sel').addEventListener('change', e => { S.equipa = e.target.value; redesenhar(); });
   $('#sc-liga')?.addEventListener('click', () => dialogoScoutLiga());
@@ -10550,7 +10565,7 @@ function htmlMelhoresScout() {
   const l = scoutJogadores().map(p => ({ p, a: avaliacaoScout(p.id) })).filter(x => mediaScout(x.a) !== null)
     .sort((x, y) => (y.a.rendimento || 0) - (x.a.rendimento || 0) || (y.a.potencial || 0) - (x.a.potencial || 0) || (y.a.margem_venda || 0) - (x.a.margem_venda || 0)).slice(0, 10);
   if (!l.length) return '';
-  return `<section class="bloco"><h2>Mais bem avaliados</h2><div class="tabela-env"><table class="tabela compacta sc-tabela">
+  return `<section class="bloco"><h2>Mais bem avaliados <span class="nota">· ${SC_ESCALOES[escalaoAval()]}</span></h2><div class="tabela-env"><table class="tabela compacta sc-tabela">
     <thead><tr><th>Jogador</th><th>Equipa</th><th>Posição</th><th class="num">Idade</th>${SC_PARAMS.map(p => `<th>${p.nome}</th>`).join('')}</tr></thead>
     <tbody>${l.map(({ p, a }) => `<tr class="clicavel" data-sc-jog="${esc(p.id)}" tabindex="0"><td><span class="sc-jog">${avatarJogador(p, 'avatar-pequeno')}<b>${esc(p.nome)}</b></span></td><td>${esc(p.equipa)}</td><td>${esc(p.posicao || '–')}</td><td class="num">${idadeScout(p) ?? '–'}</td>${SC_PARAMS.map(x => `<td>${notaScoutHtml(a[x.k], x)}</td>`).join('')}</tr>`).join('')}</tbody>
   </table></div></section>`;
@@ -10598,8 +10613,9 @@ function htmlTabelaScout() {
 // ---- Ficha do jogador e avaliação ----
 function dialogoScoutJogador(p) {
   const novo = !p; p ||= { equipa: App.sc.equipa || '', nome: '' };
-  const a = novo ? null : avaliacaoScout(p.id);
-  const notas = Object.fromEntries(SC_PARAMS.map(x => [x.k, a?.[x.k] ?? null]));
+  const avs = novo ? {} : Object.fromEntries(Object.keys(SC_ESCALOES).map(k => [k, avaliacaoScout(p.id, k)]));
+  const notas = Object.fromEntries(Object.keys(SC_ESCALOES).map(k => [k, Object.fromEntries(SC_PARAMS.map(x => [x.k, avs[k]?.[x.k] ?? null]))]));
+  const escAtivo = escalaoAval();
   const eqs = scoutEquipas().map(e => e.equipa);
   const ida = idadeScout(p);
   const W = p.wyscout || {};
@@ -10611,12 +10627,15 @@ function dialogoScoutJogador(p) {
       ${novo ? '' : `<p class="cartao-meta">${esc([p.posicao, ida !== null ? `${ida} anos` : null, p.altura ? `${p.altura} cm` : null, p.pe ? `pé ${p.pe.toLowerCase()}` : null, p.nacionalidade].filter(Boolean).join(' · '))}</p>
       <p class="cartao-meta">${simboloEquipa(p.equipa, 'simb')} ${esc(p.equipa)}${p.valor_mercado ? ` · valor ${esc(valorScout(p.valor_mercado))}` : ''}${p.contrato ? ` · contrato até ${esc(contratoScout(p.contrato))}` : ''}${p.tm_url ? ` · <a href="${esc(p.tm_url)}" target="_blank" rel="noopener">Transfermarkt</a>` : ''}</p>`}
     </div></div><button type="button" class="btn" id="sc-fechar">Fechar</button></div>
-    ${novo ? '' : `<fieldset class="sc-aval"><legend>Avaliação${a?.updated_at ? ` <span class="fraco">(última alteração a ${fmtData(String(a.updated_at).slice(0, 10))})</span>` : ''}</legend>
+    ${novo ? '' : `<div class="sc-aval-env">
+      <div class="seg sc-seg" role="tablist" aria-label="Avaliação para">${Object.entries(SC_ESCALOES).map(([k, n]) => `<button type="button" role="tab" class="${k === escAtivo ? 'ativo' : ''}" data-sc-tab="${k}" aria-selected="${k === escAtivo}">${n}${avs[k] ? ' <span class="sc-tem" title="Avaliado">●</span>' : ''}</button>`).join('')}</div>
+      ${Object.keys(SC_ESCALOES).map(k => { const a = avs[k]; return `<fieldset class="sc-aval" data-sc-painel="${k}" ${k === escAtivo ? '' : 'hidden'}><legend>Avaliação para ${SC_ESCALOES[k]}${a?.updated_at ? ` <span class="fraco">(última alteração a ${fmtData(String(a.updated_at).slice(0, 10))})</span>` : ''}</legend>
       ${SC_PARAMS.map(x => `<div class="sc-param"><span class="sc-param-nome">${x.nome}</span><div class="sc-botoes" role="radiogroup" aria-label="${x.nome}">
-        ${Array.from({ length: x.max }, (_, i) => i + 1).map(n => `<button type="button" class="sc-bot ${notas[x.k] === n ? 'ativo' : ''}" data-param="${x.k}" data-n="${n}" role="radio" aria-checked="${notas[x.k] === n}" title="${esc(x.niveis[n - 1])}">${n}</button>`).join('')}
-        </div><span class="sc-nivel" id="sc-nivel-${x.k}">${notas[x.k] ? esc(x.niveis[notas[x.k] - 1]) : '<span class="fraco">sem nota</span>'}</span></div>`).join('')}
-      <label>Comentário<textarea name="comentario" rows="4" placeholder="Pontos fortes, pontos a melhorar, contexto da observação…">${esc(a?.comentario || '')}</textarea></label>
-    </fieldset>`}
+        ${Array.from({ length: x.max }, (_, i) => i + 1).map(n => `<button type="button" class="sc-bot ${notas[k][x.k] === n ? 'ativo' : ''}" data-esc="${k}" data-param="${x.k}" data-n="${n}" role="radio" aria-checked="${notas[k][x.k] === n}" title="${esc(x.niveis[n - 1])}">${n}</button>`).join('')}
+        </div><span class="sc-nivel" id="sc-nivel-${k}-${x.k}">${notas[k][x.k] ? esc(x.niveis[notas[k][x.k] - 1]) : '<span class="fraco">sem nota</span>'}</span></div>`).join('')}
+      <label>Comentário<textarea name="comentario_${k}" rows="4" placeholder="Pontos fortes, pontos a melhorar, contexto da observação…">${esc(a?.comentario || '')}</textarea></label>
+    </fieldset>`; }).join('')}
+    </div>`}
     <details class="mais-detalhes" ${novo ? 'open' : ''}><summary>Dados do jogador</summary>
       <div class="grelha-form">
         <label>Nome<input name="nome" required value="${esc(p.nome || '')}" autocomplete="off"></label>
@@ -10643,11 +10662,15 @@ function dialogoScoutJogador(p) {
   $('#sc-fechar', d).addEventListener('click', fechar); $('#sc-cancelar', d).addEventListener('click', fechar);
   ligarEstrelasScout(d, b => { b.classList.toggle('on', !!p.destaque); b.setAttribute('aria-pressed', String(!!p.destaque)); b.title = p.destaque ? 'A observar (carregue para tirar)' : 'Marcar para observar'; desenharScout(); });
   d.addEventListener('cancel', fechar);
+  $$('[data-sc-tab]', d).forEach(b => b.addEventListener('click', () => {
+    $$('[data-sc-tab]', d).forEach(x => { const on = x === b; x.classList.toggle('ativo', on); x.setAttribute('aria-selected', String(on)); });
+    $$('[data-sc-painel]', d).forEach(f => { f.hidden = f.dataset.scPainel !== b.dataset.scTab; });
+  }));
   $$('.sc-bot', d).forEach(b => b.addEventListener('click', () => {
-    const k = b.dataset.param, n = Number(b.dataset.n);
-    notas[k] = notas[k] === n ? null : n; // carregar outra vez na mesma nota tira-a
-    $$(`.sc-bot[data-param="${k}"]`, d).forEach(x => { const on = Number(x.dataset.n) === notas[k]; x.classList.toggle('ativo', on); x.setAttribute('aria-checked', String(on)); });
-    const par = SC_PARAMS.find(x => x.k === k); $(`#sc-nivel-${k}`, d).innerHTML = notas[k] ? esc(par.niveis[notas[k] - 1]) : '<span class="fraco">sem nota</span>';
+    const e = b.dataset.esc, k = b.dataset.param, n = Number(b.dataset.n); const N = notas[e];
+    N[k] = N[k] === n ? null : n; // carregar outra vez na mesma nota tira-a
+    $$(`.sc-bot[data-esc="${e}"][data-param="${k}"]`, d).forEach(x => { const on = Number(x.dataset.n) === N[k]; x.classList.toggle('ativo', on); x.setAttribute('aria-checked', String(on)); });
+    const par = SC_PARAMS.find(x => x.k === k); $(`#sc-nivel-${e}-${k}`, d).innerHTML = N[k] ? esc(par.niveis[N[k] - 1]) : '<span class="fraco">sem nota</span>';
   }));
   $('#sc-wy-filtro', d)?.addEventListener('input', e => { const t = norm(e.target.value); $$('.sc-wy-linha', d).forEach(l => { l.hidden = !!t && !l.dataset.k.includes(t); }); });
   $('#sc-apagar', d)?.addEventListener('click', async () => {
@@ -10668,16 +10691,19 @@ function dialogoScoutJogador(p) {
       else {
         const mudou = Object.entries(dados).some(([k, v]) => (p[k] ?? null) !== v);
         if (mudou) { await App.db.atualizar('scout_jogadores', { id: p.id }, dados); Object.assign(p, dados); }
-        const av = { ...notas, comentario: txt('comentario') };
-        const vazia = SC_PARAMS.every(x => !av[x.k]) && !av.comentario;
-        if (a) {
-          if (SC_PARAMS.some(x => (a[x.k] ?? null) !== av[x.k]) || (a.comentario ?? null) !== av.comentario) {
-            const r = await App.db.atualizar('scout_avaliacoes', { id: a.id }, av); Object.assign(a, r?.[0] || av, av);
-            if (!r?.[0]) a.updated_at = new Date().toISOString();
+        for (const e of Object.keys(SC_ESCALOES)) {
+          const a = avs[e];
+          const av = { ...notas[e], comentario: txt(`comentario_${e}`) };
+          const vazia = SC_PARAMS.every(x => !av[x.k]) && !av.comentario;
+          if (a) {
+            if (SC_PARAMS.some(x => (a[x.k] ?? null) !== av[x.k]) || (a.comentario ?? null) !== av.comentario) {
+              const r = await App.db.atualizar('scout_avaliacoes', { id: a.id }, av); Object.assign(a, r?.[0] || av, av);
+              if (!r?.[0]) a.updated_at = new Date().toISOString();
+            }
+          } else if (!vazia) {
+            const n = await App.db.inserir('scout_avaliacoes', { jogador_id: p.id, escalao: e, ...av });
+            (App.d.scoutAval ||= []).push({ updated_at: new Date().toISOString(), escalao: e, ...n });
           }
-        } else if (!vazia) {
-          const n = await App.db.inserir('scout_avaliacoes', { jogador_id: p.id, ...av });
-          (App.d.scoutAval ||= []).push({ updated_at: new Date().toISOString(), ...n });
         }
       }
       fechar(); desenharScout(); toast(novo ? `${dados.nome} adicionado ao Scout.` : 'Guardado.');

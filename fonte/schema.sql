@@ -789,4 +789,10 @@ alter table public.arquivo add constraint arquivo_tipo_check check (tipo = any (
 -- Scout: estrela para os jogadores a observar de forma mais exaustiva.
 alter table public.scout_jogadores add column if not exists destaque boolean not null default false;
 
+
+-- Scout: uma avaliação por jogador para a Equipa Principal e outra para os Sub-23.
+alter table public.scout_avaliacoes add column if not exists escalao text not null default 'principal';
+alter table public.scout_avaliacoes drop constraint if exists scout_avaliacoes_escalao_check;
+alter table public.scout_avaliacoes add constraint scout_avaliacoes_escalao_check check (escalao in ('principal','sub23'));
+
 notify pgrst, 'reload schema';

@@ -1968,3 +1968,13 @@ body.escalao-sub23 #sel-escalao { border-color: #B08A57; background: rgba(176, 1
 .sc-ficha-nome { display: flex; align-items: center; gap: .4rem; }
 .sc-ficha-nome .sc-estrela svg { width: 24px; height: 24px; }
 .sc-est-txt { color: var(--dourado); }
+/* Scout: avaliação para Equipa Principal / Sub-23 */
+.sc-seg { display: inline-flex; border: 1px solid var(--linha-forte); border-radius: var(--raio); background: var(--papel); padding: 3px; gap: 3px; align-self: flex-end; }
+.sc-seg button { border: 0; background: none; font: inherit; font-weight: 500; color: var(--tinta2); padding: .45rem .9rem; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.sc-seg button:hover { color: var(--tinta); }
+.sc-seg button.ativo { background: var(--marinho); color: #fff; }
+.sc-seg .sc-tem { color: var(--dourado); font-size: .7em; vertical-align: 2px; }
+.sc-aval-env { display: grid; gap: .6rem; }
+.sc-aval-env .sc-seg { justify-self: start; }
+.sc-aval[hidden] { display: none; }
+.sc-seg-rot { display: flex; flex-direction: column; gap: .3rem; font-size: .88rem; color: var(--tinta2); }
