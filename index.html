@@ -11293,11 +11293,15 @@ function prepararDadosLiga(analise, comp) {
   const partidas = (App.d.partidas || []).filter(p => norm(p.competicao) === norm(comp));
   const existe = (jornada, equipa) => (App.d.liga || []).find(r => !r.deTeamStats && norm(r.competicao) === norm(comp) && r.jornada === jornada && igual(r.equipa, equipa)) || null;
   const out = []; let ignorados = 0;
-  for (const g of analise.jogos) {
+  // Por ordem de data: os jogos novos ocupam as jornadas livres pela ordem em que foram jogados.
+  for (const g of [...analise.jogos].sort((x, y) => String(x.data || '').localeCompare(String(y.data || '')))) {
     if (OUTRAS_COMP_WY.test(g.comp)) { ignorados++; continue; }
     let p = partidas.find(p => igual(p.casa, g.casa) && igual(p.fora, g.fora));
     // Jogo do campeonato que ainda não existe na app (ex.: jornada posterior ao último ficheiro da liga): fica como jogo novo, com a jornada a confirmar.
-    if (!p) p = { novo: true, competicao: comp, jornada: adivinharJornada(g, comp, partidas, igual), casa: nomeEquipaLiga(g.casa, partidas, igual, id), fora: nomeEquipaLiga(g.fora, partidas, igual, id), jogo_id: null };
+    if (!p) {
+      p = { novo: true, competicao: comp, jornada: adivinharJornada(g, comp, partidas, igual), casa: nomeEquipaLiga(g.casa, partidas, igual, id), fora: nomeEquipaLiga(g.fora, partidas, igual, id), jogo_id: null };
+      partidas.push(p); // os jogos novos seguintes do mesmo ficheiro já contam com este
+    }
     const lado = { casa: null, fora: null };
     for (const l of g.linhas) { if (!lado.casa && igual(l.equipa, g.casa)) lado.casa = l.met; else if (!lado.fora && igual(l.equipa, g.fora)) lado.fora = l.met; }
     // Linhas com nomes que não reconheço: a 1.ª é a da casa ou a da fora, conforme a que já foi encontrada.
@@ -11337,7 +11341,7 @@ async function guardarDadosLiga(jogos) {
       p.jogo_id = jg?.id || null;
     }
     const [pg] = await App.db.upsert('partidas', [{ epoca: E, competicao: p.competicao, jornada: p.jornada, casa: p.casa, fora: p.fora, golos_casa: gc, golos_fora: gf, jogo_id: p.jogo_id, updated_at: agora }], 'epoca,competicao,casa,fora');
-    if (pg) { p.id = pg.id; p.novo = false; }
+    if (pg) { p.id = pg.id; p.novo = false; if (!(App.d.partidas || []).some(x => x.id === pg.id)) (App.d.partidas ||= []).push(pg); }
   }
   const liga = jogos.flatMap(j => j.registos.map(r => ({ epoca: E, competicao: r.competicao, jornada: r.jornada, equipa: r.equipa, adversario: r.adversario, local: r.local,
     golos: r.golos, golos_sofridos: r.golos_sofridos, metricas: r.metricas, updated_at: agora })));
