@@ -338,7 +338,8 @@ function completarLigaComTeamStats(estAdv) {
   for (const r of liga) { if (r.deTeamStats) continue; (porComp.get(r.competicao) || porComp.set(r.competicao, new Map()).get(r.competicao)).set(norm(r.equipa), r.equipa); }
   const chave = (c, e, a, l) => `${norm(c)}|${norm(e)}|${norm(a)}|${l}`;
   const existe = new Set(liga.map(r => chave(r.competicao, r.equipa, r.adversario, r.local)));
-  const ultJor = new Map(); for (const r of liga) { const k = `${norm(r.competicao)}|${norm(r.equipa)}`; ultJor.set(k, Math.max(ultJor.get(k) || 0, r.jornada || 0)); }
+  // Jornadas já com jogo de cada equipa: o jogo novo fica na primeira jornada livre para as duas.
+  const ocup = new Map(); for (const r of liga) { const k = `${norm(r.competicao)}|${norm(r.equipa)}`; (ocup.get(k) || ocup.set(k, new Set()).get(k)).add(r.jornada); }
   const novos = [];
   for (const r of [...estAdv].filter(x => x.data && !NAO_LIGA.test(x.competicao || '')).sort((a, b) => a.data.localeCompare(b.data))) {
     let alvo = null;
@@ -350,11 +351,12 @@ function completarLigaComTeamStats(estAdv) {
     const { c, e, a } = alvo, outro = r.local === 'casa' ? 'fora' : 'casa';
     if (existe.has(chave(c, e, a, r.local)) || existe.has(chave(c, a, e, outro))) continue;
     const kE = `${norm(c)}|${norm(e)}`, kA = `${norm(c)}|${norm(a)}`;
-    const jor = Math.max(ultJor.get(kE) || 0, ultJor.get(kA) || 0) + 1;
+    const oE = ocup.get(kE) || new Set(), oA = ocup.get(kA) || new Set();
+    let jor = 1; while (oE.has(jor) || oA.has(jor)) jor++;
     novos.push({ competicao: c, jornada: jor, equipa: e, adversario: a, local: r.local, golos: r.golos, golos_sofridos: r.golos_sofridos, metricas: r.metricas || {}, deTeamStats: true });
     if (r.metricas_adv) novos.push({ competicao: c, jornada: jor, equipa: a, adversario: e, local: outro, golos: r.golos_sofridos, golos_sofridos: r.golos, metricas: r.metricas_adv, deTeamStats: true });
     existe.add(chave(c, e, a, r.local)); existe.add(chave(c, a, e, outro));
-    ultJor.set(kE, jor); ultJor.set(kA, jor);
+    oE.add(jor); oA.add(jor); ocup.set(kE, oE); ocup.set(kA, oA);
   }
   if (novos.length) App.d.liga = [...liga, ...novos];
 }

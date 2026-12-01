@@ -88,8 +88,12 @@ function adivinharJornada(g, comp, partidas, igual) {
   const nosso = (App.d.jogos || []).filter(j => norm(j.competicao) === norm(comp) && j.data && j.jornada != null && Math.abs(Date.parse(j.data) - t) <= 3 * 864e5)
     .sort((a, b) => Math.abs(Date.parse(a.data) - t) - Math.abs(Date.parse(b.data) - t))[0];
   if (nosso) return nosso.jornada;
-  const js = partidas.filter(p => [g.casa, g.fora].some(e => igual(p.casa, e) || igual(p.fora, e))).map(p => p.jornada).filter(Number.isFinite);
-  return js.length ? Math.max(...js) + 1 : null;
+  // Senão: a primeira jornada em que nenhuma das duas equipas tem jogo (os ficheiros podem chegar fora de ordem:
+  // ex.: Leixões e Chaves já com a J12 importada, mas sem a J11 → o Leixões–Chaves é a J11, não a J13).
+  const ocupadas = new Set(partidas.filter(p => [g.casa, g.fora].some(e => igual(p.casa, e) || igual(p.fora, e))).map(p => p.jornada).filter(Number.isFinite));
+  if (!ocupadas.size) return null;
+  let j = 1; while (ocupadas.has(j)) j++;
+  return j;
 }
 
 // Associa cada jogo do ficheiro ao jogo do campeonato e prepara os registos (um por equipa).
