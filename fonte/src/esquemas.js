@@ -180,13 +180,18 @@ function levEP(a, b) {
 }
 // Dois nomes do mesmo jogador? Acentos/maiúsculas, um nome contido no outro ("Musa" / "Musa Drammeh"),
 // diminutivo do 1.º nome ("Leo Rivas" / "Leonardo Rivas") ou uma letra trocada ("Talyssom" / "Talysson").
+// A letra trocada só conta numa palavra, nunca na 1.ª letra ("Ailson" / "Wilson Tavares" são dois jogadores),
+// e devolve 'erro': é só sugestão no "Unificar nomes", nunca troca sozinha ao gravar.
 function nomesParecidosEP(a, b) {
   const A = norm(a), B = norm(b); if (!A || !B) return false; if (A === B) return true;
   const ta = A.split(' '), tb = B.split(' ');
   const [cur, lon] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
   if (cur.length < lon.length && cur.every(t => lon.includes(t))) return 'contido';
   if (ta.length === tb.length && ta.length > 1 && ta.at(-1) === tb.at(-1) && ta.slice(0, -1).every((t, i) => t.startsWith(tb[i]) || tb[i].startsWith(t))) return true;
-  if (ta.length === tb.length && A.length >= 5 && levEP(A, B) <= (A.length >= 10 ? 2 : 1)) return true;
+  if (ta.length === tb.length) {
+    const dif = ta.map((t, i) => [t, tb[i]]).filter(([x, y]) => x !== y);
+    if (dif.length === 1) { const [x, y] = dif[0]; if (x.length >= 5 && x[0] === y[0] && levEP(x, y) <= (x.length >= 9 ? 2 : 1)) return 'erro'; }
+  }
   return false;
 }
 // Nome "oficial" para um nome escrito: o do plantel (ou outro nome já usado) quando só há um parecido; senão o próprio.
@@ -195,7 +200,7 @@ function nomeCanonicoEP(equipa, nome, nomes = null) {
   const pl = plantelNomesEP(equipa);
   const base = nomes || [...pl, ...usosNomesEP(equipa).keys()];
   if (base.includes(n)) return pl.find(p => norm(p) === norm(n)) || n;
-  const cand = [...new Set(base.filter(x => x !== n && nomesParecidosEP(n, x)))];
+  const cand = [...new Set(base.filter(x => { const p = x !== n && nomesParecidosEP(n, x); return p && p !== 'erro'; }))];
   const doPlantel = cand.filter(x => pl.includes(x));
   if (doPlantel.length === 1) return doPlantel[0];
   if (cand.length === 1) return cand[0];
@@ -204,7 +209,7 @@ function nomeCanonicoEP(equipa, nome, nomes = null) {
 // Lista para escolher: plantel + nomes usados que não são variantes de um nome do plantel.
 function nomesEP(equipa) {
   const pl = plantelNomesEP(equipa); const s = new Set(pl);
-  for (const n of usosNomesEP(equipa).keys()) if (!pl.some(p => nomesParecidosEP(n, p))) s.add(n);
+  for (const n of usosNomesEP(equipa).keys()) if (!pl.some(p => { const r = nomesParecidosEP(n, p); return r && r !== 'erro'; })) s.add(n);
   return [...s].sort((x, y) => x.localeCompare(y, 'pt'));
 }
 // Sugestões de nomes a juntar numa equipa: cada nome aponta para o nome que fica (ou para si próprio).
