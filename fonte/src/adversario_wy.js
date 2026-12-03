@@ -33,7 +33,7 @@ async function importarEstatAdversario(eq, f) {
     const conta = new Map(); for (const g of an.jogos) for (const n of new Set(g.linhas.map(l => l.equipa))) conta.set(n, (conta.get(n) || 0) + 1);
     const doFicheiro = [...conta].filter(([, n]) => n === an.jogos.length).map(([e]) => e);
     if (doFicheiro.length !== 1) { toast(`O ficheiro não tem jogos de ${eq}. Exporte o Team stats desta equipa.`, 'erro'); return; }
-    if (!await confirmar(`O ficheiro é do ${doFicheiro[0]} e esta página é do ${eq}. Guardar os ${an.jogos.length} jogos como ${eq}?`)) return;
+    if (!await confirmar(`O ficheiro é do ${doFicheiro[0]} e esta página é do ${eq}. Guardar os ${an.jogos.length} jogos como ${eq}?`, 'Guardar')) return;
     linhas = linhasEstatAdv(an, doFicheiro[0]).map(l => ({ ...l, equipa: eq }));
   }
   try { await App.db.upsert('estatisticas_adversario', linhas, 'epoca,equipa,data,adversario'); }
