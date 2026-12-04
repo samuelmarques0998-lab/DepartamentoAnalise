@@ -9911,7 +9911,9 @@ async function importarEstatOnzes(eq, f) {
   const cab = (linhas[0] || []).map(c => String(c ?? '').replace(/\s+/g, ' ').trim());
   const col = re => cab.findIndex(c => re.test(c));
   const iEq = col(/^(equipa|team)$/i), iAdv = col(/^(advers[aá]rio|opponent)$/i), iJ = col(/^(j|round|matchday)$/i), iComp = col(/^(competi[cç][aã]o|competition)$/i);
-  if (iEq < 0 || iAdv < 0) { toast('O ficheiro precisa das colunas Equipa e Adversário (uma linha por jogo).', 'erro'); return; }
+  // Exportação Team stats do Wyscout (Data, Jogo, Equipa…): guarda os jogos da equipa e cada onze mostra os do seu dia.
+  if ((iEq < 0 || iAdv < 0) && !analisarTeamStats(linhas).erro) { await importarEstatAdversario(eq, f); return; }
+  if (iEq < 0 || iAdv < 0) { toast('Formato não reconhecido. Use o Team stats do Wyscout (Excel) ou um ficheiro com as colunas Equipa e Adversário (uma linha por jogo).', 'erro'); return; }
   const texto = new Set([iEq, iAdv, iJ, iComp, col(/^jornada$/i), col(/^local$/i), col(/^resultados?$/i)]);
   const onzes = onzesAdv(eq); const feitos = new Set(); const semOnze = [];
   for (const l of linhas.slice(1)) {
