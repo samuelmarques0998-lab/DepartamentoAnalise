@@ -3294,6 +3294,20 @@ function mesmaEquipa(a, b) {
   if (px.includes('b') && px[0] === py[0] && px[0].length > 3) return true; // "Sporting B" / "Sporting CP B"
   return px[0] === py[0] && px[0].length > 3 && (px.length === 1 || py.length === 1) && !px.includes('b') && !py.includes('b');
 }
+// Para símbolos e listas: o mesmo clube escrito de outra forma ("Sevilha FC" / "Sevilla", "Rayo Valhecano" / "Rayo Vallecano",
+// "Olympique Lyon" / "Olympique Lyonnais"). Mesmo número de palavras; cada uma igual, abreviada ou com uma letra trocada.
+function equipaParecida(a, b) {
+  if (mesmaEquipa(a, b)) return true;
+  const px = chaveEquipa(a).split(' ').filter(Boolean), py = chaveEquipa(b).split(' ').filter(Boolean);
+  if (!px.length || px.length !== py.length || px.includes('b') !== py.includes('b')) return false;
+  let iguais = 0;
+  const ok = px.every((t, i) => {
+    const u = py[i]; if (t === u) { iguais++; return true; }
+    if (Math.min(t.length, u.length) >= 4 && (t.startsWith(u) || u.startsWith(t))) return true;
+    return Math.min(t.length, u.length) >= 6 && t[0] === u[0] && levEP(t, u) <= 1;
+  });
+  return ok && (iguais > 0 || px.length === 1);
+}
 // Início da época (1 de julho) de uma data 'YYYY-MM-DD'.
 function inicioEpoca(d) { const [y, m] = d.split('-').map(Number); return `${m >= 7 ? y : y - 1}-07-01`; }
 
@@ -4468,7 +4482,7 @@ function desenharDefinicoes() {
 // Sem repetir o mesmo clube escrito de formas diferentes.
 function juntarEquipas(nomes) {
   const out = [];
-  for (const n of nomes) if (n && !out.some(x => norm(x) === norm(n) || mesmaEquipa(x, n))) out.push(n);
+  for (const n of nomes) if (n && !out.some(x => norm(x) === norm(n) || equipaParecida(x, n))) out.push(n);
   return out;
 }
 function equipasConhecidas() {
@@ -5689,7 +5703,7 @@ fetch(SIMBOLO).then(r => r.blob()).then(b => { SIMBOLO_URL = URL.createObjectURL
 function simboloEquipa(nome, classe = 'simb') {
   const S = App.cfg?.simbolos_equipas || {};
   // O mesmo clube escrito de outra forma ("Besiktas JK" / "Beşiktaş", "Kilmarnock FC" / "Kilmarnock") usa o mesmo símbolo.
-  const s = S[norm(nome)] || (eNossaEquipa(nome) ? (SIMBOLO_URL || SIMBOLO) : null) || Object.entries(S).find(([k]) => mesmaEquipa(k, nome))?.[1] || null;
+  const s = S[norm(nome)] || (eNossaEquipa(nome) ? (SIMBOLO_URL || SIMBOLO) : null) || Object.entries(S).find(([k]) => equipaParecida(k, nome))?.[1] || null;
   if (s) return `<img class="${classe}" src="${s}" alt="">`;
   const pal = String(nome).split(/\s+/).filter(w => w.length > 2 && !/^(de|da|do|dos|das)$/i.test(w));
   const ini = (pal.length > 1 ? pal[0][0] + pal[1][0] : String(nome).slice(0, 2)).toUpperCase();
@@ -11532,7 +11546,7 @@ function equipasDaObservacao(eq) {
 }
 function botaoSimbolosObs(eq) {
   const S = App.cfg?.simbolos_equipas || {};
-  const falta = equipasDaObservacao(eq).filter(e => !S[norm(e)] && !Object.keys(S).some(k => mesmaEquipa(k, e))).length;
+  const falta = equipasDaObservacao(eq).filter(e => !S[norm(e)] && !Object.keys(S).some(k => equipaParecida(k, e))).length;
   return `<button class="btn" type="button" id="obs-simbolos">Símbolos das equipas${falta ? ` (${falta} em falta)` : ''}</button>`;
 }
 function dialogoSimbolosObs(eq) {

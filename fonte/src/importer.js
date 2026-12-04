@@ -230,6 +230,20 @@ function mesmaEquipa(a, b) {
   if (px.includes('b') && px[0] === py[0] && px[0].length > 3) return true; // "Sporting B" / "Sporting CP B"
   return px[0] === py[0] && px[0].length > 3 && (px.length === 1 || py.length === 1) && !px.includes('b') && !py.includes('b');
 }
+// Para símbolos e listas: o mesmo clube escrito de outra forma ("Sevilha FC" / "Sevilla", "Rayo Valhecano" / "Rayo Vallecano",
+// "Olympique Lyon" / "Olympique Lyonnais"). Mesmo número de palavras; cada uma igual, abreviada ou com uma letra trocada.
+function equipaParecida(a, b) {
+  if (mesmaEquipa(a, b)) return true;
+  const px = chaveEquipa(a).split(' ').filter(Boolean), py = chaveEquipa(b).split(' ').filter(Boolean);
+  if (!px.length || px.length !== py.length || px.includes('b') !== py.includes('b')) return false;
+  let iguais = 0;
+  const ok = px.every((t, i) => {
+    const u = py[i]; if (t === u) { iguais++; return true; }
+    if (Math.min(t.length, u.length) >= 4 && (t.startsWith(u) || u.startsWith(t))) return true;
+    return Math.min(t.length, u.length) >= 6 && t[0] === u[0] && levEP(t, u) <= 1;
+  });
+  return ok && (iguais > 0 || px.length === 1);
+}
 // Início da época (1 de julho) de uma data 'YYYY-MM-DD'.
 function inicioEpoca(d) { const [y, m] = d.split('-').map(Number); return `${m >= 7 ? y : y - 1}-07-01`; }
 

@@ -80,7 +80,7 @@ function equipasDaObservacao(eq) {
 }
 function botaoSimbolosObs(eq) {
   const S = App.cfg?.simbolos_equipas || {};
-  const falta = equipasDaObservacao(eq).filter(e => !S[norm(e)] && !Object.keys(S).some(k => mesmaEquipa(k, e))).length;
+  const falta = equipasDaObservacao(eq).filter(e => !S[norm(e)] && !Object.keys(S).some(k => equipaParecida(k, e))).length;
   return `<button class="btn" type="button" id="obs-simbolos">Símbolos das equipas${falta ? ` (${falta} em falta)` : ''}</button>`;
 }
 function dialogoSimbolosObs(eq) {

@@ -898,7 +898,7 @@ function desenharDefinicoes() {
 // Sem repetir o mesmo clube escrito de formas diferentes.
 function juntarEquipas(nomes) {
   const out = [];
-  for (const n of nomes) if (n && !out.some(x => norm(x) === norm(n) || mesmaEquipa(x, n))) out.push(n);
+  for (const n of nomes) if (n && !out.some(x => norm(x) === norm(n) || equipaParecida(x, n))) out.push(n);
   return out;
 }
 function equipasConhecidas() {

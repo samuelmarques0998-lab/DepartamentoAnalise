@@ -426,7 +426,7 @@ fetch(SIMBOLO).then(r => r.blob()).then(b => { SIMBOLO_URL = URL.createObjectURL
 function simboloEquipa(nome, classe = 'simb') {
   const S = App.cfg?.simbolos_equipas || {};
   // O mesmo clube escrito de outra forma ("Besiktas JK" / "Beşiktaş", "Kilmarnock FC" / "Kilmarnock") usa o mesmo símbolo.
-  const s = S[norm(nome)] || (eNossaEquipa(nome) ? (SIMBOLO_URL || SIMBOLO) : null) || Object.entries(S).find(([k]) => mesmaEquipa(k, nome))?.[1] || null;
+  const s = S[norm(nome)] || (eNossaEquipa(nome) ? (SIMBOLO_URL || SIMBOLO) : null) || Object.entries(S).find(([k]) => equipaParecida(k, nome))?.[1] || null;
   if (s) return `<img class="${classe}" src="${s}" alt="">`;
   const pal = String(nome).split(/\s+/).filter(w => w.length > 2 && !/^(de|da|do|dos|das)$/i.test(w));
   const ini = (pal.length > 1 ? pal[0][0] + pal[1][0] : String(nome).slice(0, 2)).toUpperCase();
