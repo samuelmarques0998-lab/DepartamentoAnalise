@@ -1993,3 +1993,6 @@ body.escalao-sub23 #sel-escalao { border-color: #B08A57; background: rgba(176, 1
 .ec-falta-itens { display: flex; flex-wrap: wrap; gap: .4rem; }
 .ec-falta { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .5rem; border: 1px solid var(--linha); border-radius: 7px; background: #fff; font-size: .82rem; }
 .ec-falta small { color: #7A8794; }
+.ec-faltas-modo { margin: .7rem 0 .2rem; }
+.ec-falta-j .ec-j-eq { min-width: 11rem; }
+.ec-j-eq small { display: block; font-weight: 400; color: #7A8794; font-size: .75rem; }

@@ -194,10 +194,18 @@ function desenharEstadoCodificacao() {
     return `<div class="ec-linha"><span class="ec-j">J${j}<small>${feitos}/${jogos.length}</small></span><div class="ec-jogos">${cels}</div></div>`;
   }).join('');
   const nEq = jog * 2, faltaOp = nEq - opOk, faltaEp = nEq - epOk;
+  const modoF = App.estCod.modoFaltas || 'equipa';
+  const botoesF = x => x.f.map(t => `<button type="button" class="ec-ind nao" data-cod="${t === 'ET' ? 'ep' : 'op'}" data-alvo="${esc(x.a.key)}" data-lado="${x.lado}" ${pode() ? '' : 'disabled'}>${t}</button>`).join('');
+  const grupos = new Map(); for (const x of faltas) { if (!grupos.has(x.eq)) grupos.set(x.eq, []); grupos.get(x.eq).push(x); }
+  const porEquipa = [...grupos].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'pt'));
   const htmlFaltas = !faltas.length ? '' : `<details class="bloco ec-faltas" ${App.estCod.abrirFaltas === false ? '' : 'open'}><summary><h2>Equipas por codificar</h2><span class="vf-n aviso">${faltas.length}</span></summary>
     <p class="nota">Equipas sem nenhuma oportunidade (OP) ou nenhum esquema tático (ET) registado no jogo. Clique para abrir a codificação.</p>
-    <div class="ec-faltas-lista">${[...new Set(faltas.map(x => x.j))].map(j => `<div class="ec-falta-j"><span class="ec-j">J${j}</span><span class="ec-falta-itens">${faltas.filter(x => x.j === j).map(x =>
-      `<span class="ec-falta"><b>${esc(x.eq)}</b> <small>vs ${esc(x.contra)}</small>${x.f.map(t => `<button type="button" class="ec-ind nao" data-cod="${t === "ET" ? "ep" : "op"}" data-alvo="${esc(x.a.key)}" data-lado="${x.lado}" ${pode() ? '' : 'disabled'}>${t}</button>`).join('')}</span>`).join('')}</span></div>`).join('')}</div></details>`;
+    <div class="ec-faltas-modo sc-seg">${[['equipa', 'Por equipa'], ['jornada', 'Por jornada']].map(([k, r]) => `<button type="button" data-modo-faltas="${k}" class="${modoF === k ? 'ativo' : ''}">${r}</button>`).join('')}</div>
+    <div class="ec-faltas-lista">${modoF === 'jornada'
+      ? [...new Set(faltas.map(x => x.j))].map(j => `<div class="ec-falta-j"><span class="ec-j">J${j}</span><span class="ec-falta-itens">${faltas.filter(x => x.j === j).map(x =>
+        `<span class="ec-falta"><b>${esc(x.eq)}</b> <small>vs ${esc(x.contra)}</small>${botoesF(x)}</span>`).join('')}</span></div>`).join('')
+      : porEquipa.map(([eq, l]) => `<div class="ec-falta-j"><span class="ec-j ec-j-eq">${esc(eq)} <small>${l.length} ${l.length === 1 ? 'jogo' : 'jogos'}</small></span><span class="ec-falta-itens">${l.map(x =>
+        `<span class="ec-falta"><b>J${x.j}</b> <small>vs ${esc(x.contra)}</small>${botoesF(x)}</span>`).join('')}</span></div>`).join('')}</div></div></details>`;
   const pct = (x, t) => (t ? Math.round(x / t * 100) : 0);
   v.innerHTML = `
     <div class="cabecalho-vista"><div><h1>Estado da codificação</h1><p class="nota">Jogos de cada jornada com oportunidades (OP) e esquemas táticos (ET) codificados (números da equipa da casa · fora)${podeImportar() ? ', e os dados estatísticos de cada equipa: «Dados» abre o carregamento da exportação do Wyscout' : ''}.</p></div></div>
@@ -211,6 +219,7 @@ function desenharEstadoCodificacao() {
     <div class="ec-legenda"><span class="ec-jogo completo">Completo</span><span class="ec-jogo parcial">Falta OP ou ET de uma equipa</span><span class="ec-jogo falta">Por codificar</span><span class="ec-jogo futuro">Por jogar</span></div>
     <section class="bloco ec-grelha">${linhas}</section>`;
   $('#ec-comp').addEventListener('change', e => { E.comp = e.target.value; desenharEstadoCodificacao(); });
+  $$('[data-modo-faltas]', v).forEach(b => b.addEventListener('click', () => { E.modoFaltas = b.dataset.modoFaltas; desenharEstadoCodificacao(); }));
   $('.ec-faltas', v)?.addEventListener('toggle', e => { E.abrirFaltas = e.target.open; });
   $('#ec-wy')?.addEventListener('click', () => dialogoDadosEquipa({ competicao: E.comp }, null));
   $$('[data-dados]', v).forEach(b => b.addEventListener('click', () => dialogoDadosEquipa(App.idx.alvo[b.dataset.dados], b.dataset.eq)));
