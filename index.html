@@ -7414,7 +7414,7 @@ function barras(titulo, entradas, total, { max = 10, vazio = 'Sem dados' } = {})
   const topo = Math.max(1, ...mostrar.map(([, n]) => n));
   return `<div class="ana-barras"><h3>${titulo}</h3>${mostrar.length ? `<ul>${mostrar.map(([k, n]) => `<li><span class="ana-rot" title="${esc(k)}">${esc(k)}</span><span class="ana-pista"><i style="width:${n / topo * 100}%"></i></span><span class="ana-val">${n}<small>${total ? ` · ${fmtNum(n / total * 100, 0)}%` : ''}</small></span></li>`).join('')}</ul>${resto ? `<p class="nota">E mais ${resto} noutras categorias.</p>` : ''}` : `<p class="fraco">${vazio}</p>`}</div>`;
 }
-const contarPor = (lista, fn) => { const c = new Map(); for (const x of lista) { const k = fn(x); if (k) c.set(k, (c.get(k) || 0) + 1); } return [...c.entries()]; };
+const contarPor = (lista, fn) => { const c = new Map(); for (const x of lista) { const k = fn(x); if (k) c.set(k, (c.get(k) || 0) + 1); } return [...c.entries()].sort((a, b) => b[1] - a[1]); };
 
 // Meio-campo ofensivo na vertical (baliza em cima), com as zonas do método do departamento.
 // pontos: {x, y} (coordenadas) ou {z, g} (zona já calculada e se foi golo). opcoes.dim torna as zonas clicáveis (filtros da página).
