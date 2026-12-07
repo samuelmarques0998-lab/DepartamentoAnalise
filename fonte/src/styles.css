@@ -1978,3 +1978,18 @@ body.escalao-sub23 #sel-escalao { border-color: #B08A57; background: rgba(176, 1
 .sc-aval-env .sc-seg { justify-self: start; }
 .sc-aval[hidden] { display: none; }
 .sc-seg-rot { display: flex; flex-direction: column; gap: .3rem; font-size: .88rem; color: var(--tinta2); }
+/* Estado da codificação: equipas sem OP/EP num jogo */
+.ec-ind.meio { color: #9A6A12; border-color: #E6CF9F; }
+.ec-ind .ec-zero { font-style: normal; color: var(--perigo); }
+.ec-faltas { margin-top: 1rem; }
+.ec-faltas > summary { display: flex; align-items: center; gap: .6rem; cursor: pointer; list-style: none; }
+.ec-faltas > summary::-webkit-details-marker { display: none; }
+.ec-faltas > summary h2 { margin: 0; }
+.ec-faltas > summary::after { content: '▾'; margin-left: auto; color: #93A0AF; }
+.ec-faltas:not([open]) > summary::after { content: '▸'; }
+.ec-faltas-lista { display: grid; gap: .45rem; margin-top: .6rem; }
+.ec-falta-j { display: flex; gap: .8rem; align-items: baseline; }
+.ec-falta-j .ec-j { min-width: 2.6rem; font-weight: 700; }
+.ec-falta-itens { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ec-falta { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .5rem; border: 1px solid var(--linha); border-radius: 7px; background: #fff; font-size: .82rem; }
+.ec-falta small { color: #7A8794; }

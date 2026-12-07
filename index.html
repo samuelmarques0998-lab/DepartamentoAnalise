@@ -2428,6 +2428,21 @@ body.escalao-sub23 #sel-escalao { border-color: #B08A57; background: rgba(176, 1
 .sc-aval-env .sc-seg { justify-self: start; }
 .sc-aval[hidden] { display: none; }
 .sc-seg-rot { display: flex; flex-direction: column; gap: .3rem; font-size: .88rem; color: var(--tinta2); }
+/* Estado da codificação: equipas sem OP/EP num jogo */
+.ec-ind.meio { color: #9A6A12; border-color: #E6CF9F; }
+.ec-ind .ec-zero { font-style: normal; color: var(--perigo); }
+.ec-faltas { margin-top: 1rem; }
+.ec-faltas > summary { display: flex; align-items: center; gap: .6rem; cursor: pointer; list-style: none; }
+.ec-faltas > summary::-webkit-details-marker { display: none; }
+.ec-faltas > summary h2 { margin: 0; }
+.ec-faltas > summary::after { content: '▾'; margin-left: auto; color: #93A0AF; }
+.ec-faltas:not([open]) > summary::after { content: '▸'; }
+.ec-faltas-lista { display: grid; gap: .45rem; margin-top: .6rem; }
+.ec-falta-j { display: flex; gap: .8rem; align-items: baseline; }
+.ec-falta-j .ec-j { min-width: 2.6rem; font-weight: 700; }
+.ec-falta-itens { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ec-falta { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .5rem; border: 1px solid var(--linha); border-radius: 7px; background: #fff; font-size: .82rem; }
+.ec-falta small { color: #7A8794; }
 
 </style>
 </head>
@@ -11196,42 +11211,58 @@ function desenharEstadoCodificacao() {
   const jornadas = [...new Set(lista.map(a => a.jornada))].sort((a, b) => a - b);
   const jogado = a => Number.isFinite(a.golosCasa) && Number.isFinite(a.golosFora);
   const contar = (evs, a) => { const c = { casa: 0, fora: 0 }; for (const e of evs) { const l = ladoNoAlvo(e, a); if (l) c[l]++; } return c; };
-  let jog = 0, opOk = 0, epOk = 0;
+  // Conta por equipa: cada jogo tem duas, e uma equipa sem nenhuma OP (ou EP) num jogo quer dizer que ficou por codificar.
+  let jog = 0, opOk = 0, epOk = 0; const faltas = [];
   const linhas = jornadas.map(j => {
     const jogos = lista.filter(a => a.jornada === j).sort((a, b) => a.casa.localeCompare(b.casa, 'pt'));
     const cels = jogos.map(a => {
       const op = contar(App.idx.eventosAlvo[a.key] || [], a), ep = contar(App.idx.esquemasAlvo[a.key] || [], a);
-      const temOp = op.casa + op.fora > 0, temEp = ep.casa + ep.fora > 0;
-      if (jogado(a)) { jog++; if (temOp) opOk++; if (temEp) epOk++; }
-      const est = !jogado(a) ? 'futuro' : temOp && temEp ? 'completo' : temOp || temEp ? 'parcial' : 'falta';
-      const ind = (rot, c, tem, chave) => `<button type="button" class="ec-ind ${tem ? 'sim' : 'nao'}" data-cod="${chave}" data-alvo="${esc(a.key)}" ${jogado(a) && pode() ? '' : 'disabled'} title="${rot}: ${c.casa} ${esc(a.casa)} · ${c.fora} ${esc(a.fora)}">${rot} ${tem ? `${c.casa}·${c.fora}` : '—'}</button>`;
+      const feitos = [op.casa, op.fora, ep.casa, ep.fora].filter(n => n > 0).length;
+      if (jogado(a)) {
+        jog++; opOk += (op.casa > 0) + (op.fora > 0); epOk += (ep.casa > 0) + (ep.fora > 0);
+        for (const lado of ['casa', 'fora']) {
+          const f = [op[lado] ? null : 'OP', ep[lado] ? null : 'EP'].filter(Boolean);
+          if (f.length) faltas.push({ j, a, lado, eq: a[lado], contra: a[lado === 'casa' ? 'fora' : 'casa'], f });
+        }
+      }
+      const est = !jogado(a) ? 'futuro' : feitos === 4 ? 'completo' : feitos ? 'parcial' : 'falta';
+      const num = n => n ? n : '<i class="ec-zero">0</i>';
+      const ind = (rot, c, chave) => { const tem = c.casa + c.fora > 0, todo = c.casa > 0 && c.fora > 0;
+        return `<button type="button" class="ec-ind ${todo ? 'sim' : tem ? 'meio' : 'nao'}" data-cod="${chave}" data-alvo="${esc(a.key)}" ${jogado(a) && pode() ? '' : 'disabled'} title="${rot}: ${c.casa} ${esc(a.casa)} · ${c.fora} ${esc(a.fora)}">${rot} ${tem ? `${num(c.casa)}·${num(c.fora)}` : '—'}</button>`; };
       return `<div class="ec-jogo ${est}"${a.ladoNosso ? ' data-nosso="1"' : ''}>
         <span class="ec-eqs">${esc(a.casa)} <b>${jogado(a) ? `${a.golosCasa}–${a.golosFora}` : '–'}</b> ${esc(a.fora)}</span>
-        ${jogado(a) ? `<span class="ec-inds">${ind('OP', op, temOp, 'op')}${ind('EP', ep, temEp, 'ep')}</span>` : '<span class="ec-inds fraco">por jogar</span>'}
+        ${jogado(a) ? `<span class="ec-inds">${ind('OP', op, 'op')}${ind('EP', ep, 'ep')}</span>` : '<span class="ec-inds fraco">por jogar</span>'}
         ${jogado(a) && podeImportar() ? `<span class="ec-dados">${[a.casa, a.fora].map(eq => `<button type="button" class="ec-ind ec-dd ${temDadosLiga(a, eq) ? 'sim' : 'nao'}" data-dados="${esc(a.key)}" data-eq="${esc(eq)}" title="${temDadosLiga(a, eq) ? 'Já tem' : 'Sem'} dados estatísticos de ${esc(eq)}: carregar a exportação do Wyscout">Dados ${esc(eq)}</button>`).join('')}</span>` : ''}
       </div>`;
     }).join('');
     const feitos = jogos.filter(a => jogado(a)).length;
     return `<div class="ec-linha"><span class="ec-j">J${j}<small>${feitos}/${jogos.length}</small></span><div class="ec-jogos">${cels}</div></div>`;
   }).join('');
+  const nEq = jog * 2, faltaOp = nEq - opOk, faltaEp = nEq - epOk;
+  const htmlFaltas = !faltas.length ? '' : `<details class="bloco ec-faltas" ${App.estCod.abrirFaltas === false ? '' : 'open'}><summary><h2>Equipas por codificar</h2><span class="vf-n aviso">${faltas.length}</span></summary>
+    <p class="nota">Equipas sem nenhuma oportunidade (OP) ou nenhum esquema tático (EP) registado no jogo. Clique para abrir a codificação.</p>
+    <div class="ec-faltas-lista">${[...new Set(faltas.map(x => x.j))].map(j => `<div class="ec-falta-j"><span class="ec-j">J${j}</span><span class="ec-falta-itens">${faltas.filter(x => x.j === j).map(x =>
+      `<span class="ec-falta"><b>${esc(x.eq)}</b> <small>vs ${esc(x.contra)}</small>${x.f.map(t => `<button type="button" class="ec-ind nao" data-cod="${t.toLowerCase()}" data-alvo="${esc(x.a.key)}" data-lado="${x.lado}" ${pode() ? '' : 'disabled'}>${t}</button>`).join('')}</span>`).join('')}</span></div>`).join('')}</div></details>`;
   const pct = (x, t) => (t ? Math.round(x / t * 100) : 0);
   v.innerHTML = `
     <div class="cabecalho-vista"><div><h1>Estado da codificação</h1><p class="nota">Jogos de cada jornada com oportunidades (OP) e esquemas táticos (EP) codificados (números da equipa da casa · fora)${podeImportar() ? ', e os dados estatísticos de cada equipa: «Dados» abre o carregamento da exportação do Wyscout' : ''}.</p></div></div>
     <div class="filtros"><label>Competição<select id="ec-comp">${comps.map(c => `<option ${c === E.comp ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>${podeImportar() ? '<button class="btn" id="ec-wy">Carregar Team stats (Wyscout)</button>' : ''}</div>
     <section class="placar">
       <div class="placar-cel"><span class="placar-rot">Jogos realizados</span><b class="placar-val">${jog}</b></div>
-      <div class="placar-cel"><span class="placar-rot">Oportunidades</span><b class="placar-val">${opOk}<small>/${jog}</small></b><span class="placar-sub">${pct(opOk, jog)}% dos jogos codificados</span></div>
-      <div class="placar-cel"><span class="placar-rot">Esquemas táticos</span><b class="placar-val">${epOk}<small>/${jog}</small></b><span class="placar-sub">${pct(epOk, jog)}% dos jogos codificados</span></div>
+      <div class="placar-cel"><span class="placar-rot">Oportunidades</span><b class="placar-val">${opOk}<small>/${nEq}</small></b><span class="placar-sub">${pct(opOk, nEq)}% das equipas (2 por jogo)${faltaOp ? ` · faltam ${faltaOp}` : ''}</span></div>
+      <div class="placar-cel"><span class="placar-rot">Esquemas táticos</span><b class="placar-val">${epOk}<small>/${nEq}</small></b><span class="placar-sub">${pct(epOk, nEq)}% das equipas (2 por jogo)${faltaEp ? ` · faltam ${faltaEp}` : ''}</span></div>
     </section>
-    <div class="ec-legenda"><span class="ec-jogo completo">Completo</span><span class="ec-jogo parcial">Falta OP ou EP</span><span class="ec-jogo falta">Por codificar</span><span class="ec-jogo futuro">Por jogar</span></div>
+    ${htmlFaltas}
+    <div class="ec-legenda"><span class="ec-jogo completo">Completo</span><span class="ec-jogo parcial">Falta OP ou EP de uma equipa</span><span class="ec-jogo falta">Por codificar</span><span class="ec-jogo futuro">Por jogar</span></div>
     <section class="bloco ec-grelha">${linhas}</section>`;
   $('#ec-comp').addEventListener('change', e => { E.comp = e.target.value; desenharEstadoCodificacao(); });
+  $('.ec-faltas', v)?.addEventListener('toggle', e => { E.abrirFaltas = e.target.open; });
   $('#ec-wy')?.addEventListener('click', () => dialogoDadosEquipa({ competicao: E.comp }, null));
   $$('[data-dados]', v).forEach(b => b.addEventListener('click', () => dialogoDadosEquipa(App.idx.alvo[b.dataset.dados], b.dataset.eq)));
   $$('[data-cod]', v).forEach(b => b.addEventListener('click', () => {
-    const a = App.idx.alvo[b.dataset.alvo];
-    if (b.dataset.cod === 'op') { Object.assign(App.cod, { alvo: a.key, side: a.ladoNosso || 'casa' }); location.hash = 'codificacao'; }
-    else { App.codEP ||= { form: {}, ponto: 'batida', filtro: 'todos' }; Object.assign(App.codEP, { alvo: a.key, side: a.ladoNosso || 'casa' }); location.hash = 'codesquemas'; }
+    const a = App.idx.alvo[b.dataset.alvo], side = b.dataset.lado || a.ladoNosso || 'casa';
+    if (b.dataset.cod === 'op') { Object.assign(App.cod, { alvo: a.key, side }); location.hash = 'codificacao'; }
+    else { App.codEP ||= { form: {}, ponto: 'batida', filtro: 'todos' }; Object.assign(App.codEP, { alvo: a.key, side }); location.hash = 'codesquemas'; }
   }));
 }
 
