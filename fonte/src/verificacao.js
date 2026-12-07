@@ -204,8 +204,8 @@ function desenharEstadoCodificacao() {
     <div class="filtros"><label>Competição<select id="ec-comp">${comps.map(c => `<option ${c === E.comp ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>${podeImportar() ? '<button class="btn" id="ec-wy">Carregar Team stats (Wyscout)</button>' : ''}</div>
     <section class="placar">
       <div class="placar-cel"><span class="placar-rot">Jogos realizados</span><b class="placar-val">${jog}</b></div>
-      <div class="placar-cel"><span class="placar-rot">Oportunidades</span><b class="placar-val">${opOk}<small>/${nEq}</small></b><span class="placar-sub">${pct(opOk, nEq)}% das equipas (2 por jogo)${faltaOp ? ` · faltam ${faltaOp}` : ''}</span></div>
-      <div class="placar-cel"><span class="placar-rot">Esquemas táticos</span><b class="placar-val">${epOk}<small>/${nEq}</small></b><span class="placar-sub">${pct(epOk, nEq)}% das equipas (2 por jogo)${faltaEp ? ` · faltam ${faltaEp}` : ''}</span></div>
+      <div class="placar-cel"><span class="placar-rot">Oportunidades</span><b class="placar-val">${opOk}<small>/${nEq}</small></b><span class="placar-sub">${pct(opOk, nEq)}% das equipas${faltaOp ? ` · faltam ${faltaOp}` : ''}</span></div>
+      <div class="placar-cel"><span class="placar-rot">Esquemas táticos</span><b class="placar-val">${epOk}<small>/${nEq}</small></b><span class="placar-sub">${pct(epOk, nEq)}% das equipas${faltaEp ? ` · faltam ${faltaEp}` : ''}</span></div>
     </section>
     ${htmlFaltas}
     <div class="ec-legenda"><span class="ec-jogo completo">Completo</span><span class="ec-jogo parcial">Falta OP ou ET de uma equipa</span><span class="ec-jogo falta">Por codificar</span><span class="ec-jogo futuro">Por jogar</span></div>
