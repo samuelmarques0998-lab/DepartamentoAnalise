@@ -11221,7 +11221,7 @@ function desenharEstadoCodificacao() {
       if (jogado(a)) {
         jog++; opOk += (op.casa > 0) + (op.fora > 0); epOk += (ep.casa > 0) + (ep.fora > 0);
         for (const lado of ['casa', 'fora']) {
-          const f = [op[lado] ? null : 'OP', ep[lado] ? null : 'EP'].filter(Boolean);
+          const f = [op[lado] ? null : 'OP', ep[lado] ? null : 'ET'].filter(Boolean);
           if (f.length) faltas.push({ j, a, lado, eq: a[lado], contra: a[lado === 'casa' ? 'fora' : 'casa'], f });
         }
       }
@@ -11231,7 +11231,7 @@ function desenharEstadoCodificacao() {
         return `<button type="button" class="ec-ind ${todo ? 'sim' : tem ? 'meio' : 'nao'}" data-cod="${chave}" data-alvo="${esc(a.key)}" ${jogado(a) && pode() ? '' : 'disabled'} title="${rot}: ${c.casa} ${esc(a.casa)} · ${c.fora} ${esc(a.fora)}">${rot} ${tem ? `${num(c.casa)}·${num(c.fora)}` : '—'}</button>`; };
       return `<div class="ec-jogo ${est}"${a.ladoNosso ? ' data-nosso="1"' : ''}>
         <span class="ec-eqs">${esc(a.casa)} <b>${jogado(a) ? `${a.golosCasa}–${a.golosFora}` : '–'}</b> ${esc(a.fora)}</span>
-        ${jogado(a) ? `<span class="ec-inds">${ind('OP', op, 'op')}${ind('EP', ep, 'ep')}</span>` : '<span class="ec-inds fraco">por jogar</span>'}
+        ${jogado(a) ? `<span class="ec-inds">${ind('OP', op, 'op')}${ind('ET', ep, 'ep')}</span>` : '<span class="ec-inds fraco">por jogar</span>'}
         ${jogado(a) && podeImportar() ? `<span class="ec-dados">${[a.casa, a.fora].map(eq => `<button type="button" class="ec-ind ec-dd ${temDadosLiga(a, eq) ? 'sim' : 'nao'}" data-dados="${esc(a.key)}" data-eq="${esc(eq)}" title="${temDadosLiga(a, eq) ? 'Já tem' : 'Sem'} dados estatísticos de ${esc(eq)}: carregar a exportação do Wyscout">Dados ${esc(eq)}</button>`).join('')}</span>` : ''}
       </div>`;
     }).join('');
@@ -11240,12 +11240,12 @@ function desenharEstadoCodificacao() {
   }).join('');
   const nEq = jog * 2, faltaOp = nEq - opOk, faltaEp = nEq - epOk;
   const htmlFaltas = !faltas.length ? '' : `<details class="bloco ec-faltas" ${App.estCod.abrirFaltas === false ? '' : 'open'}><summary><h2>Equipas por codificar</h2><span class="vf-n aviso">${faltas.length}</span></summary>
-    <p class="nota">Equipas sem nenhuma oportunidade (OP) ou nenhum esquema tático (EP) registado no jogo. Clique para abrir a codificação.</p>
+    <p class="nota">Equipas sem nenhuma oportunidade (OP) ou nenhum esquema tático (ET) registado no jogo. Clique para abrir a codificação.</p>
     <div class="ec-faltas-lista">${[...new Set(faltas.map(x => x.j))].map(j => `<div class="ec-falta-j"><span class="ec-j">J${j}</span><span class="ec-falta-itens">${faltas.filter(x => x.j === j).map(x =>
-      `<span class="ec-falta"><b>${esc(x.eq)}</b> <small>vs ${esc(x.contra)}</small>${x.f.map(t => `<button type="button" class="ec-ind nao" data-cod="${t.toLowerCase()}" data-alvo="${esc(x.a.key)}" data-lado="${x.lado}" ${pode() ? '' : 'disabled'}>${t}</button>`).join('')}</span>`).join('')}</span></div>`).join('')}</div></details>`;
+      `<span class="ec-falta"><b>${esc(x.eq)}</b> <small>vs ${esc(x.contra)}</small>${x.f.map(t => `<button type="button" class="ec-ind nao" data-cod="${t === "ET" ? "ep" : "op"}" data-alvo="${esc(x.a.key)}" data-lado="${x.lado}" ${pode() ? '' : 'disabled'}>${t}</button>`).join('')}</span>`).join('')}</span></div>`).join('')}</div></details>`;
   const pct = (x, t) => (t ? Math.round(x / t * 100) : 0);
   v.innerHTML = `
-    <div class="cabecalho-vista"><div><h1>Estado da codificação</h1><p class="nota">Jogos de cada jornada com oportunidades (OP) e esquemas táticos (EP) codificados (números da equipa da casa · fora)${podeImportar() ? ', e os dados estatísticos de cada equipa: «Dados» abre o carregamento da exportação do Wyscout' : ''}.</p></div></div>
+    <div class="cabecalho-vista"><div><h1>Estado da codificação</h1><p class="nota">Jogos de cada jornada com oportunidades (OP) e esquemas táticos (ET) codificados (números da equipa da casa · fora)${podeImportar() ? ', e os dados estatísticos de cada equipa: «Dados» abre o carregamento da exportação do Wyscout' : ''}.</p></div></div>
     <div class="filtros"><label>Competição<select id="ec-comp">${comps.map(c => `<option ${c === E.comp ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>${podeImportar() ? '<button class="btn" id="ec-wy">Carregar Team stats (Wyscout)</button>' : ''}</div>
     <section class="placar">
       <div class="placar-cel"><span class="placar-rot">Jogos realizados</span><b class="placar-val">${jog}</b></div>
@@ -11253,7 +11253,7 @@ function desenharEstadoCodificacao() {
       <div class="placar-cel"><span class="placar-rot">Esquemas táticos</span><b class="placar-val">${epOk}<small>/${nEq}</small></b><span class="placar-sub">${pct(epOk, nEq)}% das equipas (2 por jogo)${faltaEp ? ` · faltam ${faltaEp}` : ''}</span></div>
     </section>
     ${htmlFaltas}
-    <div class="ec-legenda"><span class="ec-jogo completo">Completo</span><span class="ec-jogo parcial">Falta OP ou EP de uma equipa</span><span class="ec-jogo falta">Por codificar</span><span class="ec-jogo futuro">Por jogar</span></div>
+    <div class="ec-legenda"><span class="ec-jogo completo">Completo</span><span class="ec-jogo parcial">Falta OP ou ET de uma equipa</span><span class="ec-jogo falta">Por codificar</span><span class="ec-jogo futuro">Por jogar</span></div>
     <section class="bloco ec-grelha">${linhas}</section>`;
   $('#ec-comp').addEventListener('change', e => { E.comp = e.target.value; desenharEstadoCodificacao(); });
   $('.ec-faltas', v)?.addEventListener('toggle', e => { E.abrirFaltas = e.target.open; });
