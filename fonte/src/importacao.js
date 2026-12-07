@@ -161,7 +161,7 @@ async function importarEquipa(btn) {
     const linhasJogos = A.jogos.map(j => {
       const ex = existentes[`${j.data}|${norm(j.adversario)}`] || {};
       return {
-        data: j.data, adversario: ex.adversario || j.adversario, competicao: j.competicao ?? ex.competicao ?? null, local: j.local ?? ex.local ?? null,
+        data: j.data, adversario: ex.adversario || j.adversario, competicao: ex.competicao ?? j.competicao ?? null, local: j.local ?? ex.local ?? null,
         golos_marcados: j.golos_marcados ?? ex.golos_marcados ?? null, golos_sofridos: j.golos_sofridos ?? ex.golos_sofridos ?? null
       };
     });
@@ -174,7 +174,14 @@ async function importarEquipa(btn) {
       if (j.metricasAdv) est.push({ jogo_id, lado: 'adversario', equipa: j.equipaAdv, metricas: j.metricasAdv, importacao_id: imp.id, updated_at: agora });
     }
     await App.db.upsert('estatisticas_equipa', est, 'jogo_id,lado');
-    terminarImportacao(`${A.jogos.length} ${A.jogos.length === 1 ? 'jogo importado' : 'jogos importados'} (${novos} ${novos === 1 ? 'novo' : 'novos'}).`, avisoFicheiro);
+    // Os jogos do campeonato também entram na classificação e no estado da codificação (jogo da jornada + estatísticas das duas equipas).
+    let nLiga = 0;
+    try {
+      const an = analisarTeamStats(await lerFicheiroTabela(App.imp.ficheiro));
+      const liga = !an.erro && jogosLigaDoTeamStats({ an, eq: App.cfg.nome_clube });
+      if (liga) { await recarregar(); await guardarDadosLiga(jogosLigaDoTeamStats({ an, eq: App.cfg.nome_clube })?.jogos || []); await App.db.upsert('estatisticas_equipa', est, 'jogo_id,lado'); nLiga = liga.jogos.length; }
+    } catch (err) { console.warn('Campeonato a partir do Team stats:', err); }
+    terminarImportacao(`${A.jogos.length} ${A.jogos.length === 1 ? 'jogo importado' : 'jogos importados'} (${novos} ${novos === 1 ? 'novo' : 'novos'})${nLiga ? `; ${nLiga} ${nLiga === 1 ? 'jogo entrou' : 'jogos entraram'} também no campeonato` : ''}.`, avisoFicheiro);
   } catch (err) { btn.disabled = false; btn.textContent = 'Tentar outra vez'; toast(err.message, 'erro'); }
 }
 

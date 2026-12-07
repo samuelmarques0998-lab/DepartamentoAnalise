@@ -200,6 +200,10 @@ function analisarEquipa(tab, cfg, mapeamentos, jogosExistentes) {
     const mA = linhaAdv ? lerMetricas(tab, linhaAdv) : null;
     if (gm === null && Number.isFinite(mN['Goals'])) gm = mN['Goals'];
     if (gs === null && mA && Number.isFinite(mA['Goals'])) gs = mA['Goals'];
+    // O mesmo jogo pode já existir com outro nome do adversário ("Sporting CP II" no Wyscout, "Sporting B" no calendário).
+    const ja = jogosExistentes.find(x => x.data === g.data && norm(x.adversario) === norm(adversario))
+      || jogosExistentes.find(x => x.data === g.data && mesmaEquipa(x.adversario, adversario));
+    if (ja) adversario = ja.adversario;
     const j = {
       data: g.data, adversario, competicao: g.competicao || null, local, golos_marcados: gm, golos_sofridos: gs,
       equipaNos: P.equipa !== null ? String(linhaNos[P.equipa]) : cfg.nome_clube,
