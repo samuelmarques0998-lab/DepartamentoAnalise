@@ -9760,7 +9760,14 @@ function jogosForma(eq, n = 5) {
     .map(r => ({ competicao: nomeCompCurto(r.competicao), rotulo: '', data: r.data, equipa: eq, adversario: r.adversario, local: r.local, golos: r.golos, golos_sofridos: r.golos_sofridos, _wy: r }));
   const mesmoJogo = (x, w) => (x.data && w.data ? x.data === w.data : true) && (mesmaEq(x.adversario, w.adversario) || (x.data && x.data === w.data && x.golos === w.golos && x.golos_sofridos === w.golos_sofridos));
   const extraSemWy = extra.filter(x => !wy.some(w => mesmoJogo(x, w)));
-  const todos = [...liga, ...extraSemWy, ...wy].sort((a, b) => (a.data && b.data ? a.data.localeCompare(b.data) : (a.jornada ?? 99) - (b.jornada ?? 99)));
+  // A liga não tem datas: cada jornada fica com a data do nosso jogo dessa jornada (ou do onze), para ordenar com os jogos do Wyscout.
+  const dataJ = new Map();
+  for (const j of [...(App.d.jogos || []), ...(App.d.onzes || [])]) if (j.data && j.jornada != null && j.competicao) { const k = `${norm(j.competicao)}|${j.jornada}`; if (!dataJ.has(k)) dataJ.set(k, j.data); }
+  const ligaD = liga.map(l => ({ ...l, data: l.data || dataJ.get(`${norm(l.competicao)}|${l.jornada}`) || null }));
+  // O jogo da liga que também veio no Team stats ("Porto II" / "Porto B") conta uma vez: fica o da liga, com a jornada.
+  const dias = (a, b) => Math.abs(new Date(a) - new Date(b)) / 864e5;
+  const wySemLiga = wy.filter(w => !ligaD.some(l => mesmaEq(l.adversario, w.adversario) && l.golos === w.golos && l.golos_sofridos === w.golos_sofridos && (!l.data || !w.data || dias(l.data, w.data) <= 5)));
+  const todos = [...ligaD, ...extraSemWy, ...wySemLiga].sort((a, b) => (a.data && b.data ? a.data.localeCompare(b.data) : (a.jornada ?? 99) - (b.jornada ?? 99)));
   return todos.slice(-n);
 }
 // xG do jogo [equipa, adversário]: primeiro o ficheiro do onze, depois as linhas do ficheiro da liga.
